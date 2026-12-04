@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.StockHost" parent="Theme.Material3.Light">
+        <item name="colorPrimary">@color/primario</item>
+        <item name="colorOnPrimary">@color/blanco</item>
+        <item name="colorPrimaryContainer">@color/primario_claro</item>
+        <item name="colorSecondary">@color/acento</item>
+        <item name="colorError">@color/error</item>
+    </style>
+
+    <!-- Pantalla de login sin barra superior -->
+    <style name="Theme.StockHost.SinBarra" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/primario</item>
+        <item name="colorOnPrimary">@color/blanco</item>
+        <item name="colorPrimaryContainer">@color/primario_claro</item>
+        <item name="colorSecondary">@color/acento</item>
+        <item name="colorError">@color/error</item>
+    </style>
+</resources>

@@ -1,0 +1,208 @@
+{
+  "info": {
+    "name": "StockHost - Incremento 1",
+    "description": "Pruebas de la API REST de StockHost. Ejecutar primero un Login: el token se guarda en la variable {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "tokenEmpleado", "value": "" },
+    { "key": "productoId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Login (encargado)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Devuelve 200', () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "pm.test('Incluye token y rol', () => { pm.expect(datos.token).to.be.a('string'); pm.expect(datos.rol).to.eql('ENCARGADO'); });",
+              "pm.collectionVariables.set('token', datos.token);"
+            ]}
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"encargado@stockhost.es\",\n  \"password\": \"demo1234\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login con contraseña incorrecta",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Devuelve 401', () => pm.response.to.have.status(401));"
+            ]}
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"encargado@stockhost.es\",\n  \"password\": \"incorrecta\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Listar productos sin token",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Devuelve 401', () => pm.response.to.have.status(401));"
+            ]}
+          }],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/productos" }
+        },
+        {
+          "name": "Login (empleado)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Devuelve 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('tokenEmpleado', pm.response.json().token);"
+            ]}
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"empleado@stockhost.es\",\n  \"password\": \"demo1234\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Crear producto como empleado (403)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Devuelve 403', () => pm.response.to.have.status(403));"
+            ]}
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenEmpleado}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Producto no permitido\",\n  \"categoriaId\": 1,\n  \"unidad\": \"UNIDAD\",\n  \"precioCoste\": 1,\n  \"stockMinimo\": 1,\n  \"perecedero\": false\n}" },
+            "url": "{{baseUrl}}/api/productos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Productos",
+      "item": [
+        {
+          "name": "Listar productos",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Devuelve 200 y una lista', () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"
+            ]}
+          }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/productos" }
+        },
+        {
+          "name": "Buscar productos (q=leche)",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/productos?q=leche", "host": ["{{baseUrl}}"], "path": ["api", "productos"], "query": [{ "key": "q", "value": "leche" }] } }
+        },
+        {
+          "name": "Crear producto",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Devuelve 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('productoId', pm.response.json().id);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Queso manchego curado\",\n  \"categoriaId\": 5,\n  \"unidad\": \"KG\",\n  \"precioCoste\": 14.90,\n  \"stockMinimo\": 1,\n  \"perecedero\": true,\n  \"proveedorId\": null\n}" },
+            "url": "{{baseUrl}}/api/productos"
+          }
+        },
+        {
+          "name": "Crear producto duplicado (409)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Devuelve 409', () => pm.response.to.have.status(409));"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"queso manchego curado\",\n  \"categoriaId\": 5,\n  \"unidad\": \"KG\",\n  \"precioCoste\": 14.90,\n  \"stockMinimo\": 1,\n  \"perecedero\": true\n}" },
+            "url": "{{baseUrl}}/api/productos"
+          }
+        },
+        {
+          "name": "Crear producto con datos no válidos (400)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Devuelve 400', () => pm.response.to.have.status(400));"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"\",\n  \"categoriaId\": 5,\n  \"unidad\": \"KG\",\n  \"precioCoste\": -3,\n  \"stockMinimo\": 1,\n  \"perecedero\": true\n}" },
+            "url": "{{baseUrl}}/api/productos"
+          }
+        },
+        {
+          "name": "Modificar producto",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Queso manchego curado\",\n  \"categoriaId\": 5,\n  \"unidad\": \"KG\",\n  \"precioCoste\": 15.50,\n  \"stockMinimo\": 2,\n  \"perecedero\": true\n}" },
+            "url": "{{baseUrl}}/api/productos/{{productoId}}"
+          }
+        },
+        {
+          "name": "Eliminar producto",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Devuelve 204', () => pm.response.to.have.status(204));"
+            ]}
+          }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/productos/{{productoId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Proveedores",
+      "item": [
+        { "name": "Listar proveedores", "request": { "method": "GET", "url": "{{baseUrl}}/api/proveedores" } },
+        {
+          "name": "Crear proveedor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Quesos La Mancha\",\n  \"cif\": \"B11223344\",\n  \"telefono\": \"926000333\",\n  \"email\": \"ventas@quesos.example\",\n  \"personaContacto\": \"Rafael\"\n}" },
+            "url": "{{baseUrl}}/api/proveedores"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Datos auxiliares",
+      "item": [
+        { "name": "Categorías", "request": { "method": "GET", "url": "{{baseUrl}}/api/categorias" } },
+        { "name": "Unidades", "request": { "method": "GET", "url": "{{baseUrl}}/api/unidades" } }
+      ]
+    }
+  ]
+}

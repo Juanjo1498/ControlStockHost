@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">ControlStockHost</string>
+    <string name="titulo_app">ControlStockHost</string>
+    <string name="productos">Productos</string>
+    <string name="mis_productos">Mis productos</string>
+</resources>
